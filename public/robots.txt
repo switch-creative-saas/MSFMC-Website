@@ -1,0 +1,36 @@
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://mountainofsolution.org/sitemap.xml
+
+# Allow all search engines to crawl the site
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Slurp
+Allow: /
+
+# Disallow admin areas
+Disallow: /admin/
+Disallow: /api/
+Disallow: /_next/
+Disallow: /private/
+
+# Allow important pages for SEO
+Allow: /about
+Allow: /contact
+Allow: /sermons
+Allow: /ministries
+Allow: /events
+Allow: /livestream
+Allow: /testimonies
+
+# Crawl delay (optional)
+Crawl-delay: 1
+
+# Host directive
+Host: https://mountainofsolution.org

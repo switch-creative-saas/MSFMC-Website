@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+peerDependencyRules:
+  allowedVersions:
+    tailwindcss: 3.4.17
