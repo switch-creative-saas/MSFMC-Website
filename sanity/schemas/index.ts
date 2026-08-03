@@ -4,16 +4,20 @@ import testimony from './testimony'
 import sermon from './sermon'
 import resource from './resource'
 import gallery from './gallery'
-import historyGallery from './historyGallery'
-import journeyYear from './journeyYear'
+import ministryPage from './ministryPage'
+import heroSlider from './heroSlider'
+import aboutPage from './aboutPage'
 
 export const schemaTypes = [
+  // Collections (staff add new entries)
   event,
-  weeklyActivity,
   testimony,
   sermon,
   resource,
+  weeklyActivity,
   gallery,
-  historyGallery,
-  journeyYear,
+  // Singletons (staff edit existing content in place)
+  ministryPage,
+  heroSlider,
+  aboutPage,
 ]

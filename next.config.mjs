@@ -1,3 +1,14 @@
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://www.googletagmanager.com https://www.google-analytics.com",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://www.facebook.com",
+  "img-src 'self' data: blob: https: http:",
+  "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://api.sanity.io https://www.google-analytics.com",
+  "media-src 'self' https:",
+  "font-src 'self' data: https://fonts.gstatic.com",
+].join('; ')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
@@ -16,6 +27,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'cdn.sanity.io',
+      },
+      {
+        protocol: 'https',
+        hostname: 'img.youtube.com',
       },
     ],
     formats: ['image/avif', 'image/webp'],
@@ -49,6 +64,10 @@ const nextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: contentSecurityPolicy,
           },
         ],
       },

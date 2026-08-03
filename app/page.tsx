@@ -1,5 +1,10 @@
 import type { Metadata } from "next"
-import HomeContent, { type HomeSermon, type HomeTestimony, type HomeWeeklyActivity } from "@/components/HomeContent"
+import HomeContent, {
+  type HomeHeroSlider,
+  type HomeSermon,
+  type HomeTestimony,
+  type HomeWeeklyActivity,
+} from "@/components/HomeContent"
 import { sanityFetch } from "@/sanity/lib/client"
 
 export const metadata: Metadata = {
@@ -34,11 +39,47 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const [weeklyActivities, testimonies, featuredSermon, latestSermon] = await Promise.all([
+  const [weeklyActivities, testimonies, featuredSermon, latestSermon, heroSlider] = await Promise.all([
     sanityFetch<HomeWeeklyActivity[]>(`*[_type == "weeklyActivity"] | order(day asc)`, []),
     sanityFetch<HomeTestimony[]>(`*[_type == "testimony" && approved == true] | order(date desc)[0...3]`, []),
-    sanityFetch<HomeSermon | null>(`*[_type == "sermon" && featured == true] | order(date desc)[0]`, null),
-    sanityFetch<HomeSermon | null>(`*[_type == "sermon"] | order(date desc)[0]`, null),
+    sanityFetch<HomeSermon | null>(
+      `*[_type == "sermon" && featured == true] | order(date desc)[0]{
+        title,
+        preacher,
+        date,
+        youtubeUrl,
+        description,
+        thumbnail
+      }`,
+      null,
+      {},
+      { next: { revalidate: 60 } },
+    ),
+    sanityFetch<HomeSermon | null>(
+      `*[_type == "sermon"] | order(date desc)[0]{
+        title,
+        preacher,
+        date,
+        youtubeUrl,
+        description,
+        thumbnail
+      }`,
+      null,
+      {},
+      { next: { revalidate: 60 } },
+    ),
+    sanityFetch<HomeHeroSlider | null>(
+      `*[_type == "heroSlider" && _id == "heroSlider"][0] {
+        slides[] {
+          heading,
+          subheading,
+          buttonText,
+          buttonLink,
+          image { asset->{ url } }
+        }
+      }`,
+      null,
+    ),
   ])
 
   return (
@@ -46,6 +87,7 @@ export default async function HomePage() {
       weeklyActivities={weeklyActivities}
       testimonies={testimonies}
       featuredSermon={featuredSermon || latestSermon}
+      heroSlider={heroSlider}
     />
   )
 }

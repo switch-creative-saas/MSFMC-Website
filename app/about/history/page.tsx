@@ -139,40 +139,46 @@ export default function HistoryPage() {
       return
     }
 
-    Promise.all([
-      client.fetch<
-        {
+    client
+      .fetch<{
+        journeyYears?: {
           year?: number
-          title?: string
+          milestoneTitle?: string
           description?: string
           photos?: { caption?: string; asset?: { url?: string } }[]
         }[]
-      >(`*[_type == "journeyYear"] | order(year asc) {
-        year,
-        title,
-        description,
-        photos[] { caption, asset->{ url } }
-      }`),
-      client.fetch<HistoryGallerySection[]>(`*[_type == "historyGallery"] | order(order asc) {
-        _id,
-        title,
-        description,
-        photos[] { caption, asset->{ url } }
-      }`),
-    ])
-      .then(([journey, gallery]) => {
+        historyImages?: { caption?: string; asset?: { url?: string } }[]
+      } | null>(`*[_type == "aboutPage" && _id == "aboutPage"][0] {
+        journeyYears[] {
+          year,
+          milestoneTitle,
+          description,
+          photos[] { caption, asset->{ url } }
+        },
+        historyImages[] { caption, asset->{ url } }
+      }`)
+      .then((aboutPage) => {
+        const journey = aboutPage?.journeyYears || []
         if (journey.length) {
           setJourneyEvents(
             journey.map((item) => ({
               year: String(item.year || ""),
-              title: item.title || "",
+              title: item.milestoneTitle || "",
               description: item.description || "",
               image: item.photos?.[0]?.asset?.url || "/placeholder.jpg",
             })),
           )
         }
 
-        setHistoryGallery(gallery)
+        if (aboutPage?.historyImages?.length) {
+          setHistoryGallery([
+            {
+              _id: "aboutPage-historyImages",
+              title: "History Section Images",
+              photos: aboutPage.historyImages,
+            },
+          ])
+        }
       })
       .catch((error) => {
         console.warn("Sanity history fetch failed, using fallback content:", error)

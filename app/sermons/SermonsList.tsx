@@ -45,7 +45,7 @@ export default function SermonsList({ sermons }: { sermons: SermonItem[] }) {
             key={item}
             type="button"
             variant={category === item ? 'default' : 'outline'}
-            onClick={() => setCategory(item)}
+            onClick={() => setCategory(item || 'All')}
             className={category === item ? 'bg-red-600 hover:bg-red-700' : ''}
           >
             {item}

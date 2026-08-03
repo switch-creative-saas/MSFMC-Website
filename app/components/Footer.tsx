@@ -47,7 +47,7 @@ export default function Footer() {
         </div>
         <div className="mt-12 flex flex-col md:flex-row justify-between items-center border-t border-red-700 pt-8">
           <p className="mb-4 md:mb-0 text-sm">
-            &copy; 2025 Mountain of Solution Faith and Miracle Centre. All rights reserved. <br />
+            &copy; 2026 Mountain of Solution Faith and Miracle Centre. All rights reserved. <br />
             <span className="text-yellow-200">
               Created by{" "}
               <a

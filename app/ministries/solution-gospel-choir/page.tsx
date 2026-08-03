@@ -1,8 +1,10 @@
-import Image from "next/image"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import Breadcrumb from "../../components/Breadcrumb"
+import { getMinistryPage } from "@/sanity/lib/ministryPage"
+import { MinistryMeetingDetails, MinistryPageMedia } from "@/components/MinistryPageMedia"
 
-export default function SolutionGospelChoirPage() {
+export default async function SolutionGospelChoirPage() {
+  const ministryPage = await getMinistryPage("choir")
   const events = [
     { name: "Easter Concert", date: "April 12, 2025" },
     { name: "Worship Night", date: "June 15, 2025" },
@@ -22,40 +24,36 @@ export default function SolutionGospelChoirPage() {
       <div className="py-12">
         <h1 className="text-4xl font-bold mb-8 text-center">Solution Gospel Choir</h1>
 
-        <div className="mb-8 flex justify-center">
-          <div className="relative w-full max-w-3xl rounded-lg overflow-hidden shadow-lg">
-            <Image
-              src="/images/solution-gospel-choir-new.jpeg"
-              alt="Solution Gospel Choir in their yellow and blue traditional attire"
-              width={1200}
-              height={800}
-              className="w-full"
-            />
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-              <p className="text-white text-sm md:text-base">
-                Solution Gospel Choir in their distinctive blue and gold traditional attire with yellow berets
-              </p>
-            </div>
-          </div>
-        </div>
+        <MinistryPageMedia
+          ministryPage={ministryPage}
+          fallbackSrc="/images/solution-gospel-choir-new.jpeg"
+          alt="Solution Gospel Choir in their yellow and blue traditional attire"
+          caption="Solution Gospel Choir in their distinctive blue and gold traditional attire with yellow berets"
+        />
 
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="text-2xl text-primary">About Our Choir</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="mb-4">
-              Established in 2018, the Solution Gospel Choir is the heartbeat of worship at Mountain of Solution, Faith
-              and Miracle Centre. For the past 6 years, our choir has been dedicated to leading the congregation in
-              spirit-filled praise and worship, creating an atmosphere for divine encounters. Our ministry aligns with
-              the church's foundation in Psalms 89, 65, and 33, emphasizing the importance of praise and worship.
-            </p>
+            {ministryPage?.description ? (
+              <p className="mb-4">{ministryPage.description}</p>
+            ) : (
+              <p className="mb-4">
+                Established in 2018, the Solution Gospel Choir is the heartbeat of worship at Mountain of Solution,
+                Faith and Miracle Centre. For the past 6 years, our choir has been dedicated to leading the congregation
+                in spirit-filled praise and worship, creating an atmosphere for divine encounters. Our ministry aligns
+                with the church's foundation in Psalms 89, 65, and 33, emphasizing the importance of praise and worship.
+              </p>
+            )}
+            <MinistryMeetingDetails ministryPage={ministryPage} />
             <p className="mb-4">
               The choir is known for their distinctive yellow and blue robes, symbolizing the joy and peace that comes
               through worship. Our repertoire includes traditional hymns, contemporary gospel songs, and original
               compositions that reflect our unique cultural heritage and spiritual journey.
             </p>
             <h3 className="text-xl font-semibold mb-2">Leadership</h3>
+            {ministryPage?.leader && <p className="mb-4">Leader: {ministryPage.leader}</p>}
             <ul className="list-disc pl-6 mb-4">
               <li>Choir Director: Mr. Abimbola Kolawole</li>
               <li>Assistant Director: Mrs. Omotayo Oyeranmi</li>

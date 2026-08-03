@@ -10,16 +10,21 @@ export const client = createClient({
   projectId: rawProjectId?.replace(/_/g, '-') || 'your-project-id-here',
   dataset: rawDataset || 'production',
   apiVersion: '2024-01-01',
-  useCdn: true,
+  useCdn: false,
 })
 
-export async function sanityFetch<T>(query: string, fallback: T, params: Record<string, unknown> = {}): Promise<T> {
+export async function sanityFetch<T>(
+  query: string,
+  fallback: T,
+  params: Record<string, unknown> = {},
+  options?: Record<string, unknown>,
+): Promise<T> {
   if (!hasSanityConfig) {
     return fallback
   }
 
   try {
-    return await client.fetch<T>(query, params)
+    return await client.fetch<T>(query, params, (options ?? { next: { revalidate: 60 } }) as never)
   } catch (error) {
     console.warn('Sanity fetch failed, using fallback content:', error)
     return fallback

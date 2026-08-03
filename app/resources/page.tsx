@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button"
 import { Download, Book, Music, FileText, ExternalLink } from "lucide-react"
 import { sanityFetch } from "@/sanity/lib/client"
+import YouTubeEmbed from "@/components/YouTubeEmbed"
 
 type ResourceItem = {
   _id: string
@@ -136,12 +137,7 @@ export default async function ResourcesPage() {
                 )}
                 {resource.type === "YouTube Video" && resource.youtubeUrl && (
                   <div className="aspect-video overflow-hidden rounded-lg bg-gray-100">
-                    <iframe
-                      src={resource.youtubeUrl.replace("watch?v=", "embed/")}
-                      title={resource.title}
-                      className="h-full w-full"
-                      allowFullScreen
-                    />
+                    <YouTubeEmbed youtubeUrl={resource.youtubeUrl} title={resource.title} />
                   </div>
                 )}
               </CardContent>

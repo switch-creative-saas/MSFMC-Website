@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import Breadcrumb from "../../components/Breadcrumb"
 import type { Metadata } from "next"
+import { getMinistryPage } from "@/sanity/lib/ministryPage"
+import { MinistryMeetingDetails, MinistryPageMedia } from "@/components/MinistryPageMedia"
 
 export const metadata: Metadata = {
   title: "Youth Fellowship at MSFMC | Church in Abuja for Young People",
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
   },
 }
 
-export default function YouthFellowshipPage() {
+export default async function YouthFellowshipPage() {
+  const ministryPage = await getMinistryPage("youth")
   const events = [
     { name: "Youth Camp", date: "July 15-17, 2025" },
     { name: "Career Workshop", date: "August 5, 2025" },
@@ -54,25 +57,33 @@ export default function YouthFellowshipPage() {
           </p>
         </header>
 
+        <MinistryPageMedia ministryPage={ministryPage} alt="Youth Fellowship at Mountain of Solution Faith and Miracle Centre" />
+
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="text-2xl text-primary">About Our Youth Fellowship at MSFMC</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="mb-4">
-              Founded in 2020, our <strong>Youth Fellowship</strong> at <strong>MSFMC</strong> is dedicated to
-              empowering the next generation with faith and purpose. For the past 4 years, we have provided a platform
-              for young people to grow spiritually, develop leadership skills, and make a positive impact in their
-              communities. Our fellowship aligns with our
-              <strong> Church of Christ</strong> mission of winning souls for Christ and ensuring their spiritual
-              growth.
-            </p>
+            {ministryPage?.description ? (
+              <p className="mb-4">{ministryPage.description}</p>
+            ) : (
+              <p className="mb-4">
+                Founded in 2020, our <strong>Youth Fellowship</strong> at <strong>MSFMC</strong> is dedicated to
+                empowering the next generation with faith and purpose. For the past 4 years, we have provided a platform
+                for young people to grow spiritually, develop leadership skills, and make a positive impact in their
+                communities. Our fellowship aligns with our
+                <strong> Church of Christ</strong> mission of winning souls for Christ and ensuring their spiritual
+                growth.
+              </p>
+            )}
+            <MinistryMeetingDetails ministryPage={ministryPage} />
             <p className="mb-4">
               As part of our <strong>Church in Abuja</strong>, our youth ministry offers dynamic programs that combine
               traditional Christian values with contemporary worship styles, making our{" "}
               <strong>Christian worship centre</strong>a place where young people feel welcomed and valued.
             </p>
             <h3 className="text-xl font-semibold mb-2">Youth Fellowship Leadership</h3>
+            {ministryPage?.leader && <p className="mb-4">Leader: {ministryPage.leader}</p>}
             <ul className="list-disc pl-6 mb-4">
               <li>Youth President: Bro. Seye Fadipe</li>
               <li>Vice President: Sis. Bisola Sedera</li>

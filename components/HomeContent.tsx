@@ -5,8 +5,11 @@ import Image from "next/image"
 import Link from "next/link"
 import useEmblaCarousel from "embla-carousel-react"
 import Autoplay from "embla-carousel-autoplay"
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import YouTubeEmbed from "@/components/YouTubeEmbed"
+import ScrollReveal from "@/components/ScrollReveal"
 import {
   CalendarDays,
   MapPin,
@@ -26,6 +29,7 @@ export type HomeWeeklyActivity = {
   day: string
   activityName: string
   time: string
+  frequency?: string
   description?: string
   isOnline?: boolean
 }
@@ -39,7 +43,32 @@ export type HomeTestimony = {
 
 export type HomeSermon = {
   title?: string
+  preacher?: string
+  date?: string
+  description?: string
   youtubeUrl?: string
+}
+
+export type HomeHeroSlider = {
+  slides?: {
+    image?: { asset?: { url?: string } }
+    heading?: string
+    subheading?: string
+    buttonText?: string
+    buttonLink?: string
+  }[]
+}
+
+type WeeklyActivityItem = {
+  time: string
+  name: string
+  frequency?: string
+}
+
+type WeeklyActivityGroup = {
+  day: string
+  gradient: string
+  activities: WeeklyActivityItem[]
 }
 
 const ministries = [
@@ -87,12 +116,12 @@ const ministries = [
   },
 ]
 
-const defaultWeeklyActivities = [
+const defaultWeeklyActivities: WeeklyActivityGroup[] = [
   {
     day: "Sunday",
     gradient: "from-blue-500 to-blue-600",
     activities: [
-      { time: "9:00 AM", name: "Holy Communion Service", special: "(1st Sunday)" },
+      { time: "9:00 AM", name: "Holy Communion Service", frequency: "1st Sunday" },
       { time: "9:00 AM", name: "Sunday Worship Service" },
     ],
   },
@@ -105,7 +134,7 @@ const defaultWeeklyActivities = [
     day: "Wednesday",
     gradient: "from-green-500 to-green-600",
     activities: [
-      { time: "9:00 AM", name: "Covenant Thanksgiving Service", special: "(1st Wednesday)" },
+      { time: "9:00 AM", name: "Covenant Thanksgiving Service", frequency: "1st Wednesday" },
       { time: "9:00 AM", name: "Deliverance and Testimony Service" },
     ],
   },
@@ -150,26 +179,57 @@ const dayGradients: Record<string, string> = {
   Saturday: "from-pink-500 to-pink-600",
 }
 
-const groupWeeklyActivities = (activities?: HomeWeeklyActivity[]) => {
+const dayOrderMap: Record<string, number> = {
+  Sunday: 0,
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+}
+
+const groupWeeklyActivities = (activities?: HomeWeeklyActivity[]): WeeklyActivityGroup[] => {
   if (!activities?.length) {
     return defaultWeeklyActivities
   }
 
-  const grouped = activities.reduce<Record<string, { time: string; name: string }[]>>((acc, activity) => {
+  const grouped = activities.reduce<Record<string, WeeklyActivityItem[]>>((acc, activity) => {
     if (!activity.day || !activity.activityName) {
       return acc
     }
 
     acc[activity.day] ||= []
-    acc[activity.day].push({ time: activity.time, name: activity.activityName })
+    acc[activity.day].push({
+      time: activity.time,
+      name: activity.activityName,
+      frequency: activity.frequency,
+    })
     return acc
   }, {})
 
-  return Object.entries(grouped).map(([day, dayActivities]) => ({
-    day,
-    gradient: dayGradients[day] || "from-red-500 to-red-600",
-    activities: dayActivities,
-  }))
+  return Object.keys(grouped)
+    .sort((a, b) => (dayOrderMap[a] ?? 99) - (dayOrderMap[b] ?? 99))
+    .map((day) => ({
+      day,
+      gradient: dayGradients[day] || "from-red-500 to-red-600",
+      activities: grouped[day].sort((a, b) => {
+        const timeCompare = a.time.localeCompare(b.time)
+        if (timeCompare !== 0) {
+          return timeCompare
+        }
+
+        if (a.frequency && !b.frequency) {
+          return -1
+        }
+
+        if (!a.frequency && b.frequency) {
+          return 1
+        }
+
+        return a.name.localeCompare(b.name)
+      }),
+    }))
 }
 
 const getYouTubeEmbedUrl = (url?: string) => {
@@ -181,10 +241,39 @@ const getYouTubeEmbedUrl = (url?: string) => {
   return match ? `https://www.youtube.com/embed/${match[1]}` : url
 }
 
+const getHeroSlides = (heroSlider?: HomeHeroSlider | null) => {
+  if (!heroSlider?.slides?.length) {
+    return heroSlides
+  }
+
+  const slides = heroSlider.slides
+    .filter((slide) => slide.image?.asset?.url && slide.heading)
+    .map((slide) => ({
+      image: slide.image?.asset?.url || "/placeholder.jpg",
+      title: slide.heading || "",
+      subtitle: slide.subheading || "",
+      cta: {
+        text: slide.buttonText || "Discover Our Story",
+        link: slide.buttonLink || "/about",
+      },
+    }))
+
+  return slides.length ? slides : heroSlides
+}
+
 // Modern animated slider with progressive design
 const ModernSlider = ({ slides }: { slides: any[] }) => {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [isLoaded, setIsLoaded] = useState(false)
+  const ref = useRef<HTMLElement>(null)
+  const shouldReduceMotion = useReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  })
+  const imageY = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? ["0%", "0%"] : ["0%", "15%"])
+  const textOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
+  const textY = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? ["0%", "0%"] : ["0%", "30%"])
 
   useEffect(() => {
     setIsLoaded(true)
@@ -203,32 +292,37 @@ const ModernSlider = ({ slides }: { slides: any[] }) => {
   }
 
   return (
-    <section className="relative h-screen w-full overflow-hidden" aria-label="Church Hero Slideshow">
+    <section ref={ref} className="relative h-screen w-full overflow-hidden" aria-label="Church Hero Slideshow">
       {/* Light red overlay for better text readability */}
       <div className="absolute inset-0 bg-gradient-to-br from-red-900/30 via-red-800/25 to-red-700/20 z-10" />
 
       {/* Slides with modern transitions - Full screen */}
-      {slides.map((slide, index) => (
-        <div
-          key={index}
-          className={`absolute inset-0 transition-all duration-1000 ease-out ${
-            index === currentSlide ? "opacity-100 scale-100 z-5" : "opacity-0 scale-105 z-0"
-          }`}
-        >
-          <Image
-            src={slide.image || "/placeholder.svg"}
-            alt={`${slide.title} - Mountain of Solution Faith and Miracle Centre`}
-            fill
-            className="object-cover"
-            priority={index === 0}
-            sizes="100vw"
-            quality={85}
-          />
-        </div>
-      ))}
+      <motion.div style={{ y: imageY }} className="absolute inset-0">
+        {slides.map((slide, index) => (
+          <div
+            key={index}
+            className={`absolute inset-0 transition-all duration-1000 ease-out ${
+              index === currentSlide ? "opacity-100 scale-100 z-5" : "opacity-0 scale-105 z-0"
+            }`}
+          >
+            <Image
+              src={slide.image || "/placeholder.svg"}
+              alt={`${slide.title} - Mountain of Solution Faith and Miracle Centre`}
+              fill
+              className="object-cover"
+              priority={index === 0}
+              sizes="100vw"
+              quality={85}
+            />
+          </div>
+        ))}
+      </motion.div>
 
       {/* Modern content overlay - Responsive centered content */}
-      <div className="absolute inset-0 z-20 flex items-center justify-center pt-16 sm:pt-20">
+      <motion.div
+        style={{ opacity: textOpacity, y: textY }}
+        className="absolute inset-0 z-20 flex items-center justify-center pt-16 sm:pt-20"
+      >
         <div
           className={`text-center text-white w-full max-w-6xl mx-auto px-4 md:px-6 ${
             isLoaded ? "animate-fade-in" : "opacity-0"
@@ -274,7 +368,7 @@ const ModernSlider = ({ slides }: { slides: any[] }) => {
             </Link>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Responsive navigation buttons */}
       <button
@@ -406,44 +500,46 @@ const MinistriesCarousel = () => {
     <div className="relative">
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex gap-6">
-          {ministries.map((ministry) => (
+          {ministries.map((ministry, index) => (
             <div key={ministry.title} className="w-72 md:w-80 flex-shrink-0">
-              <Link href={ministry.link}>
-                <Card className="overflow-hidden h-full card-hover shadow-modern hover:shadow-glow transition-all duration-500 group border-0">
-                  <div className="relative h-40 sm:h-48 overflow-hidden">
-                    <Image
-                      src={ministry.image || "/placeholder.svg"}
-                      alt={`${ministry.title} - Mountain of Solution Faith and Miracle Centre Ministry`}
-                      fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-700"
-                      sizes="(max-width: 768px) 18rem, 20rem"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-4">
-                      <div
-                        className={`inline-flex items-center gap-2 bg-gradient-to-r ${ministry.color} text-white px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium`}
-                      >
-                        <ministry.icon className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden="true" />
-                        Ministry
+              <ScrollReveal delay={index * 0.1}>
+                <Link href={ministry.link}>
+                  <Card className="overflow-hidden h-full card-hover shadow-modern hover:shadow-glow transition-all duration-500 group border-0">
+                    <div className="relative h-40 sm:h-48 overflow-hidden">
+                      <Image
+                        src={ministry.image || "/placeholder.svg"}
+                        alt={`${ministry.title} - Mountain of Solution Faith and Miracle Centre Ministry`}
+                        fill
+                        className="object-cover group-hover:scale-110 transition-transform duration-700"
+                        sizes="(max-width: 768px) 18rem, 20rem"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                      <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-4">
+                        <div
+                          className={`inline-flex items-center gap-2 bg-gradient-to-r ${ministry.color} text-white px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium`}
+                        >
+                          <ministry.icon className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden="true" />
+                          Ministry
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <CardHeader className="pb-2 p-4">
-                    <CardTitle className="text-lg font-semibold text-gray-800 group-hover:text-red-600 transition-colors">
-                      {ministry.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0">
-                    <CardDescription className="text-gray-600 leading-relaxed text-sm">
-                      {ministry.description}
-                    </CardDescription>
-                    <div className="mt-3 sm:mt-4 flex items-center text-red-600 font-medium group-hover:gap-2 transition-all text-sm">
-                      Learn More
-                      <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+                    <CardHeader className="pb-2 p-4">
+                      <CardTitle className="text-lg font-semibold text-gray-800 group-hover:text-red-600 transition-colors">
+                        {ministry.title}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <CardDescription className="text-gray-600 leading-relaxed text-sm">
+                        {ministry.description}
+                      </CardDescription>
+                      <div className="mt-3 sm:mt-4 flex items-center text-red-600 font-medium group-hover:gap-2 transition-all text-sm">
+                        Learn More
+                        <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              </ScrollReveal>
             </div>
           ))}
         </div>
@@ -510,19 +606,21 @@ export default function HomeContent({
   weeklyActivities,
   testimonies,
   featuredSermon,
+  heroSlider,
 }: {
   weeklyActivities?: HomeWeeklyActivity[]
   testimonies?: HomeTestimony[]
   featuredSermon?: HomeSermon | null
+  heroSlider?: HomeHeroSlider | null
 }) {
   const groupedActivities = groupWeeklyActivities(weeklyActivities)
   const displayTestimonials = testimonies?.length ? testimonies : defaultTestimonials
-  const featuredSermonUrl = getYouTubeEmbedUrl(featuredSermon?.youtubeUrl)
+  const displayHeroSlides = getHeroSlides(heroSlider)
 
   return (
     <main className="overflow-hidden">
       {/* Hero Section with Full-Screen Slideshow */}
-      <ModernSlider slides={heroSlides} />
+      <ModernSlider slides={displayHeroSlides} />
 
       {/* Quick Info Section with Responsive Design */}
       <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-red-700 via-red-600 to-red-800 relative overflow-hidden">
@@ -535,35 +633,37 @@ export default function HomeContent({
         <div className="max-w-6xl mx-auto px-4 md:px-6 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <AnimatedCard delay={0}>
-              <Card className="glass border-white/20 shadow-modern hover:shadow-glow transition-all duration-500 card-hover group">
-                <CardHeader className="bg-gradient-to-r from-red-600 to-red-700 text-white relative overflow-hidden p-4 sm:p-6">
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                    <CardTitle className="flex items-center relative z-10 text-lg font-semibold">
-                    <CalendarDays className="mr-2 sm:mr-3 w-5 h-5 sm:w-6 sm:h-6 animate-pulse" aria-hidden="true" />
-                    Service Times
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="bg-white/95 backdrop-blur-sm p-4 sm:p-6">
-                  <div className="space-y-3 pt-2 sm:pt-4">
-                    <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
-                      <span className="text-sm font-semibold">Sundays</span>
-                      <time className="text-red-600 font-medium text-sm">9:00 AM - 12:00 PM</time>
+              <ScrollReveal direction="up">
+                <Card className="glass border-white/20 shadow-modern hover:shadow-glow transition-all duration-500 card-hover group">
+                  <CardHeader className="bg-gradient-to-r from-red-600 to-red-700 text-white relative overflow-hidden p-4 sm:p-6">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                      <CardTitle className="flex items-center relative z-10 text-lg font-semibold">
+                      <CalendarDays className="mr-2 sm:mr-3 w-5 h-5 sm:w-6 sm:h-6 animate-pulse" aria-hidden="true" />
+                      Service Times
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="bg-white/95 backdrop-blur-sm p-4 sm:p-6">
+                    <div className="space-y-3 pt-2 sm:pt-4">
+                      <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
+                        <span className="text-sm font-semibold">Sundays</span>
+                        <time className="text-red-600 font-medium text-sm">9:00 AM - 12:00 PM</time>
+                      </div>
+                      <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
+                        <span className="text-sm font-semibold">Mondays</span>
+                        <time className="text-red-600 font-medium text-sm">3:50 PM - 5:00 PM</time>
+                      </div>
+                      <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
+                        <span className="text-sm font-semibold">Wednesdays</span>
+                        <time className="text-red-600 font-medium text-sm">9:00 AM - 12:00 PM</time>
+                      </div>
+                      <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
+                        <span className="text-sm font-semibold">Fridays</span>
+                        <time className="text-red-600 font-medium text-sm">9:00 AM - 12:30 PM</time>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
-                      <span className="text-sm font-semibold">Mondays</span>
-                      <time className="text-red-600 font-medium text-sm">3:50 PM - 5:00 PM</time>
-                    </div>
-                    <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
-                      <span className="text-sm font-semibold">Wednesdays</span>
-                      <time className="text-red-600 font-medium text-sm">9:00 AM - 12:00 PM</time>
-                    </div>
-                    <div className="flex justify-between items-center p-2 rounded-lg hover:bg-red-50 transition-colors">
-                      <span className="text-sm font-semibold">Fridays</span>
-                      <time className="text-red-600 font-medium text-sm">9:00 AM - 12:30 PM</time>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </ScrollReveal>
             </AnimatedCard>
 
             <AnimatedCard delay={200}>
@@ -662,9 +762,9 @@ export default function HomeContent({
                           <div className="p-2 rounded-lg hover:bg-gray-50 transition-colors">
                             <h3 className="text-sm font-semibold text-gray-800 mb-1 leading-snug">
                               <span>{activity.name}</span>
-                              {"special" in activity && activity.special && (
+                              {activity.frequency && (
                                 <span className="inline-flex align-middle text-xs bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded-full ml-1.5 whitespace-nowrap">
-                                  {activity.special}
+                                  {activity.frequency}
                                 </span>
                               )}
                             </h3>
@@ -701,18 +801,21 @@ export default function HomeContent({
             <div className="max-w-5xl mx-auto">
               <div className="relative group">
                 <div className="aspect-video mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl overflow-hidden shadow-modern hover:shadow-glow transition-all duration-500 bg-gradient-to-br from-gray-900 to-gray-800">
-                  <iframe
-                    src={featuredSermonUrl}
-                    title={featuredSermon?.title || "Featured Sermon - Mountain of Solution Faith and Miracle Centre"}
-                    frameBorder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                    className="w-full h-full"
-                    loading="lazy"
-                  />
+                  {featuredSermon?.youtubeUrl && (
+                    <YouTubeEmbed
+                      youtubeUrl={featuredSermon.youtubeUrl}
+                      title={featuredSermon.title || "Featured Sermon - Mountain of Solution Faith and Miracle Centre"}
+                    />
+                  )}
                 </div>
               </div>
+
+              {(featuredSermon?.title || featuredSermon?.preacher) && (
+                <div className="text-center mb-6 sm:mb-8">
+                  {featuredSermon?.title && <h3 className="text-xl font-semibold mt-4">{featuredSermon.title}</h3>}
+                  {featuredSermon?.preacher && <p className="text-gray-600">{featuredSermon.preacher}</p>}
+                </div>
+              )}
 
               <div className="text-center">
                 <Button
@@ -772,29 +875,31 @@ export default function HomeContent({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {displayTestimonials.map((testimonial, index) => (
               <AnimatedCard key={index} delay={index * 150}>
-                <Card className="h-full shadow-modern hover:shadow-glow transition-all duration-500 card-hover group border-0 bg-white/80 backdrop-blur-sm">
-                  <CardHeader className="bg-gradient-to-r from-red-600 to-red-700 text-white relative overflow-hidden p-4">
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                    <div className="relative z-10">
-                      <CardTitle className="text-base sm:text-lg font-bold mb-2">{testimonial.name}</CardTitle>
-                      <div className="flex items-center gap-1 mb-2" aria-label={`${testimonial.rating || 5} star rating`}>
-                        {[...Array(testimonial.rating || 5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className="w-3 h-3 sm:w-4 sm:h-4 fill-yellow-400 text-yellow-400"
-                            aria-hidden="true"
-                          />
-                        ))}
+                <ScrollReveal direction={index % 2 === 0 ? "left" : "right"} delay={index * 0.1}>
+                  <Card className="h-full shadow-modern hover:shadow-glow transition-all duration-500 card-hover group border-0 bg-white/80 backdrop-blur-sm">
+                    <CardHeader className="bg-gradient-to-r from-red-600 to-red-700 text-white relative overflow-hidden p-4">
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                      <div className="relative z-10">
+                        <CardTitle className="text-base sm:text-lg font-bold mb-2">{testimonial.name}</CardTitle>
+                        <div className="flex items-center gap-1 mb-2" aria-label={`${testimonial.rating || 5} star rating`}>
+                          {[...Array(testimonial.rating || 5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className="w-3 h-3 sm:w-4 sm:h-4 fill-yellow-400 text-yellow-400"
+                              aria-hidden="true"
+                            />
+                          ))}
+                        </div>
+                        <h3 className="text-xs sm:text-sm text-yellow-100 font-medium">{testimonial.title}</h3>
                       </div>
-                      <h3 className="text-xs sm:text-sm text-yellow-100 font-medium">{testimonial.title}</h3>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-4 p-4">
-                    <blockquote className="text-gray-700 leading-relaxed italic text-sm">
-                      "{testimonial.story}"
-                    </blockquote>
-                  </CardContent>
-                </Card>
+                    </CardHeader>
+                    <CardContent className="pt-4 p-4">
+                      <blockquote className="text-gray-700 leading-relaxed italic text-sm">
+                        "{testimonial.story}"
+                      </blockquote>
+                    </CardContent>
+                  </Card>
+                </ScrollReveal>
               </AnimatedCard>
             ))}
           </div>

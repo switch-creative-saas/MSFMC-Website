@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ArrowRight } from "lucide-react"
 import Breadcrumb from "../components/Breadcrumb"
 import type { Metadata } from "next"
+import { sanityFetch } from "@/sanity/lib/client"
 
 export const metadata: Metadata = {
   title: "About MSFMC - Mountain of Solution Faith and Miracle Centre | Church in Abuja",
@@ -30,7 +31,11 @@ export const metadata: Metadata = {
   },
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const aboutPage = await sanityFetch<{ missionStatement?: string } | null>(
+    `*[_type == "aboutPage" && _id == "aboutPage"][0] { missionStatement }`,
+    null,
+  )
   const sections = [
     {
       title: "Our History",
@@ -61,13 +66,17 @@ export default function AboutPage() {
       <div className="py-12">
         <header className="text-center mb-12">
           <h1 className="text-4xl font-bold mb-6">About MSFMC - Mountain of Solution Faith and Miracle Centre</h1>
-          <p className="text-xl text-gray-600 max-w-4xl mx-auto leading-relaxed">
-            Welcome to MSFMC - Mountain of Solution Faith and Miracle Centre, a leading{" "}
-            <strong>Church in Abuja, Nigeria</strong>. Our <strong>Church of Christ</strong> community serves as a{" "}
-            <strong>Place of Worship</strong> where miracles happen daily. Under the leadership of{" "}
-            <strong>Prophets Adenuga Twins</strong>, our <strong>Christian worship centre</strong> has become a beacon
-            of hope and transformation in Nigeria.
-          </p>
+          {aboutPage?.missionStatement ? (
+            <p className="text-xl text-gray-600 max-w-4xl mx-auto leading-relaxed">{aboutPage.missionStatement}</p>
+          ) : (
+            <p className="text-xl text-gray-600 max-w-4xl mx-auto leading-relaxed">
+              Welcome to MSFMC - Mountain of Solution Faith and Miracle Centre, a leading{" "}
+              <strong>Church in Abuja, Nigeria</strong>. Our <strong>Church of Christ</strong> community serves as a{" "}
+              <strong>Place of Worship</strong> where miracles happen daily. Under the leadership of{" "}
+              <strong>Prophets Adenuga Twins</strong>, our <strong>Christian worship centre</strong> has become a beacon
+              of hope and transformation in Nigeria.
+            </p>
+          )}
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
